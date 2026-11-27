@@ -9,6 +9,25 @@ stalls at scene cuts.
 > title. foxhound is not affiliated with or endorsed by the title's developer or publisher, nor by NVIDIA.
 > See [docs/asset-policy.md](docs/asset-policy.md).
 
+## Branch `lucas-3080` (este fork)
+
+Ajustes testados num **i5-12400F (6 núcleos / 12 threads) + RTX 3080 10 GB + 32 GB**, perfil Series S:
+
+- **6 threads para as cópias de memória** (`VICTORY_WIDE_THREADS`; o padrão era 1/4 dos núcleos, 3 nesse
+  processador): **13,7 → 18,1 fps** de média em gameplay. Com 8 ficou mais lento. O launcher só liga isso em
+  processadores com 12 threads ou mais.
+- **`VICTORY_POOL_DISCARD`** (portado do Yaekai/victory-scarlett-3070): com menos de 4 GB de RAM livre, devolve
+  ao Windows a memória que o jogo já largou. Menos travadas em PCs com 32 GB.
+
+Como rodar:
+
+1. `git clone -b lucas-3080 https://github.com/louketa/foxhound` e `cargo build --release --locked -p victory`
+   (precisa de Rust e do Visual Studio Build Tools, veja [Build](#build)).
+2. DLSS (opcional): baixe o NVIDIA Streamline SDK e defina `VICTORY_STREAMLINE_DIR` com a pasta `bin\x64`
+   dele ([Set up](#set-up)). Sem isso roda sem DLSS.
+3. Arraste o `game_scarlett_master.exe` do **seu próprio dump** para o `Play-Lucas-3080.cmd` (Series S, DLSS
+   Quality). A primeira abertura é mais lenta enquanto os shaders são preparados.
+
 ## Where it stands
 
 Tested on one PC: Windows 11, Ryzen 7 7800X3D, 32 GB RAM, **RTX 4070 SUPER 12 GB**, NVMe SSD; the Xbox Series

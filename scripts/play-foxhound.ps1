@@ -52,7 +52,12 @@ $settings = @{
     VICTORY_LEAVE_OUT = '02384a60fda6f2d0,731a39171b568298'
     # Pipelines the title makes are written down, so `victory warm` can make them ahead
     VICTORY_PIPELINE_BOOK = '1'
+    # Pool pages the title gave back leave the working set while free RAM is under 4 GB (fewer freezes on 32 GB)
+    VICTORY_POOL_DISCARD = '1'
 }
+# Threads for the copies spread over threads: by default a quarter of the logical processors (3 on a 6-core,
+# 12-thread CPU); 6 took an i5-12400F + RTX 3080 from 13.7 to 18.1 fps in play (Series S). 8 was slower there.
+if ([Environment]::ProcessorCount -ge 12) { $settings.VICTORY_WIDE_THREADS = '6' }
 if (-not $SeriesS) {
     if ($Res -eq '1440') { $settings.VICTORY_NATIVE_1440P = '1' }
     elseif ($Res -eq '1080to1440') { $settings.VICTORY_RENDER_1080P = '1' }
