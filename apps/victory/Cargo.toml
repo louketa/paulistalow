@@ -22,6 +22,10 @@ clap.workspace = true
 walkdir.workspace = true
 
 [features]
+default = ["mimalloc"]
+# Rust allocations through mimalloc instead of the process heap the title and
+# the drivers share (VICTORY_ALLOC=system goes back for one run).
+mimalloc = ["victory-hle/mimalloc"]
 # Debug-level logs and the debugging switches (frame capture, stack dumps,
 # the host debug layer, scripted keys). Off in a plain release build.
 diagnostics = [
