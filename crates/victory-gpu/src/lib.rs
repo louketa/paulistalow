@@ -17,14 +17,6 @@
 
 #[cfg(windows)]
 mod ambient;
-#[cfg(feature = "mimalloc")]
-mod heap;
-/// The Rust side's blocks from mimalloc (feature `mimalloc`, on by default for
-/// the app); `VICTORY_ALLOC=system` gives the process heap for a run. The
-/// diagnostics build keeps its counting allocator (`copystat`).
-#[cfg(all(feature = "mimalloc", not(all(windows, feature = "diagnostics"))))]
-#[global_allocator]
-static ALLOCATOR: heap::Chosen = heap::Chosen;
 #[cfg(all(windows, feature = "diagnostics"))]
 mod capture;
 #[cfg(windows)]
