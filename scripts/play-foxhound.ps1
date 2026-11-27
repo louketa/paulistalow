@@ -54,6 +54,10 @@ $settings = @{
     VICTORY_PIPELINE_BOOK = '1'
     # Pool pages the title gave back leave the working set while free RAM is under 4 GB (fewer freezes on 32 GB)
     VICTORY_POOL_DISCARD = '1'
+    # Measured on an RTX 5080 by Peppacodes/playablegames-peppa: landed objects dropped on a thread of their own
+    # (-23 ms), small constant fills not held for copy-back when no shader wrote the page lately (-11 ms), a copy at
+    # its place in a list holds back only the card's steps behind it (-2 ms)
+    VICTORY_BURY_ASIDE = '1'; VICTORY_FILL_TITLE = '2'; VICTORY_PLACED_ORDER = '1'
 }
 # Threads for the copies spread over threads: by default a quarter of the logical processors (3 on a 6-core,
 # 12-thread CPU); 6 took an i5-12400F + RTX 3080 from 13.7 to 18.1 fps in play (Series S). 8 was slower there.
