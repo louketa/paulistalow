@@ -1,32 +1,38 @@
 # foxhound
 
 A fork of [VIctory](https://github.com/Marvisak/VIctory), a compatibility layer that runs an Xbox Series title
-natively on Windows from files **you** supply. foxhound is tuned for **NVIDIA RTX** GPUs: DLSS Super Resolution and
-DLSS Frame Generation in place of the title's own upscaling, the Series X profile at a native 2560x1440, and fewer
+natively on Windows from files **you** supply. foxhound is tuned for **NVIDIA RTX** GPUs: DLSS Super Resolution
+in place of the title's own upscaling, the Series X profile at a native 2560x1440, and fewer
 stalls at scene cuts.
 
 > **This repository contains no game files, code or assets.** You need your own legally obtained copy of the
 > title. foxhound is not affiliated with or endorsed by the title's developer or publisher, nor by NVIDIA.
 > See [docs/asset-policy.md](docs/asset-policy.md).
 
-## Branch `lucas-3080` (este fork)
+## paulistalow (este fork, branch `lucas-3080`)
 
-Ajustes testados num **i5-12400F (6 núcleos / 12 threads) + RTX 3080 10 GB + 32 GB**, perfil Series S:
+Funciona em qualquer placa NVIDIA. Ajustes testados num **i5-12400F (6 núcleos / 12 threads) + RTX 3080 10 GB +
+32 GB**, perfil Series S:
 
 - **6 threads para as cópias de memória** (`VICTORY_WIDE_THREADS`; o padrão era 1/4 dos núcleos, 3 nesse
   processador): **13,7 → 18,1 fps** de média em gameplay. Com 8 ficou mais lento. O launcher só liga isso em
   processadores com 12 threads ou mais.
 - **`VICTORY_POOL_DISCARD`** (portado do Yaekai/victory-scarlett-3070): com menos de 4 GB de RAM livre, devolve
   ao Windows a memória que o jogo já largou. Menos travadas em PCs com 32 GB.
+- **Qualquer NVIDIA:** o launcher lê a placa (`nvidia-smi`). Em RTX usa DLSS Quality; em GTX (sem DLSS) fica com
+  o upscaling do próprio jogo. A memória da placa usada para cópias já se ajusta à VRAM sozinha.
 
 Como rodar:
 
-1. `git clone -b lucas-3080 https://github.com/louketa/foxhound` e `cargo build --release --locked -p victory`
+1. `git clone -b lucas-3080 https://github.com/louketa/paulistalow` e `cargo build --release --locked -p victory`
    (precisa de Rust e do Visual Studio Build Tools, veja [Build](#build)).
-2. DLSS (opcional): baixe o NVIDIA Streamline SDK e defina `VICTORY_STREAMLINE_DIR` com a pasta `bin\x64`
+2. DLSS (opcional, só RTX): baixe o NVIDIA Streamline SDK e defina `VICTORY_STREAMLINE_DIR` com a pasta `bin\x64`
    dele ([Set up](#set-up)). Sem isso roda sem DLSS.
-3. Arraste o `game_scarlett_master.exe` do **seu próprio dump** para o `Play-Lucas-3080.cmd` (Series S, DLSS
-   Quality). A primeira abertura é mais lenta enquanto os shaders são preparados.
+3. Arraste o `game_scarlett_master.exe` do **seu próprio dump** para o `Play-Paulistalow.cmd` (Series S). A
+   primeira abertura é mais lenta enquanto os shaders são preparados.
+
+Requisitos: processador com AVX2, 32 GB de RAM e placa NVIDIA com 8 GB ou mais (testado só na RTX 3080; com
+menos VRAM deve rodar mais lento).
 
 ## Where it stands
 
@@ -39,7 +45,6 @@ own count, in the opening scenes unless noted.
 | Opening, gameplay | 34-37 ms (27-30 fps); our CPU work per frame sets it |
 | Opening, cutscenes | median 36-38 ms, 95th percentile 49-58 ms, no second over 100 ms |
 | Open water (first boat ride) | about 47 ms (21 fps); the GPU sets it there |
-| With `-FrameGen` | every frame the title renders is shown twice (2x presented) |
 | Memory | about 8 GB of VRAM; 32 GB of RAM is enough, 64 GB is more comfortable |
 
 What is known to be wrong:
@@ -58,8 +63,7 @@ What is known to be wrong:
 ## What you need
 
 - Windows 10 or 11 (x64), a CPU with AVX2, 32 GB of RAM or more, an SSD.
-- An NVIDIA GeForce RTX GPU with a recent driver for DLSS (RTX 40 or later for Frame Generation, with
-  hardware-accelerated GPU scheduling on). Any Direct3D 12 GPU with shader model 6.6 and mesh shaders runs the
+- An NVIDIA GeForce RTX GPU with a recent driver for DLSS. Any Direct3D 12 GPU with shader model 6.6 and mesh shaders runs the
   layer without DLSS.
 - **Your own dump** of the title's Xbox Series build v1.0.2.1 (the folder with `game_scarlett_master.exe`).
   Other builds may start, but the image patches (1440p output, FidelityFX path, frame rate) check every byte
@@ -119,7 +123,6 @@ The diagnostics build (frame timelines, captures, GPU timing) is optional:
 |---|---|
 | *(none)* | Series X profile, 2560x1440, DLSS Quality (if Streamline is set up), all fixes on |
 | `-Dlss off` / `dlaa` / `balanced` / `performance` | the title's own upscaling, or another DLSS mode |
-| `-FrameGen` | DLSS Frame Generation (about +1.4 GB of VRAM) |
 | `-SeriesS` | the Series S profile: 1280x720 inside, faster, softer |
 | `-Res 1080to1440` / `4k` | scene at 1080p upscaled by the title / the stock 3840x2160 output |
 | `-Build diag` | the diagnostics build |
@@ -150,7 +153,6 @@ Every `VICTORY_...` switch is described in a comment where the code reads it. Th
 | Switch | Launcher | What |
 |---|---|---|
 | `VICTORY_DLSS`, `VICTORY_DLSS_MODE` | `quality` | DLSS Super Resolution through the title's FidelityFX dispatch |
-| `VICTORY_FRAMEGEN` | off (`-FrameGen`) | DLSS Frame Generation, with the picture before the HUD tagged |
 | `VICTORY_NATIVE_1440P` | on | Series X renders and outputs 2560x1440 (image patched) |
 | `VICTORY_SOFT_VIEWS` | `copies` | the title's tiled-heap page mappings kept without Windows views: no freezes at scene cuts |
 | `VICTORY_WC_NO_BACK`, `_MIN_KB` | `1`, `1024` | shader writes into big write-combined copies are not copied back |
@@ -166,7 +168,7 @@ Every `VICTORY_...` switch is described in a comment where the code reads it. Th
 
 - [docs/architecture.md](docs/architecture.md): the layer's parts.
 - [docs/findings.md](docs/findings.md): measurements behind the choices.
-- [docs/dlss.md](docs/dlss.md): DLSS and Frame Generation.
+- [docs/dlss.md](docs/dlss.md): DLSS.
 - [docs/fork-ray-tracing.md](docs/fork-ray-tracing.md): the title's ray tracing and the light estimate.
 - [docs/replay.md](docs/replay.md): recording a frame and replaying it.
 - [docs/asset-policy.md](docs/asset-policy.md): what may and may not be in this repository.

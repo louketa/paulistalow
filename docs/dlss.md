@@ -1,5 +1,8 @@
 # DLSS and DLSS Frame Generation (NVIDIA Streamline)
 
+> **paulistalow:** DLSS Frame Generation is removed in this fork. `VICTORY_FRAMEGEN` is ignored (with a warning)
+> and the launcher has no `-FrameGen`. The Frame Generation parts below describe the code as it was upstream.
+
 Two switches, both off by default:
 
 - `VICTORY_DLSS=1`: DLSS Super Resolution does the title's FidelityFX upscaling

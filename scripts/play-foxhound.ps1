@@ -3,7 +3,7 @@
 #
 #   .\scripts\play-foxhound.ps1 -Exe 'D:\MyDump\game_scarlett_master.exe'
 #   .\scripts\play-foxhound.ps1 -Exe ... -Dlss off            the title's own upscaling, no DLSS
-#   .\scripts\play-foxhound.ps1 -Exe ... -Dlss balanced -FrameGen
+#   .\scripts\play-foxhound.ps1 -Exe ... -Dlss balanced
 #   .\scripts\play-foxhound.ps1 -Exe ... -SeriesS             Series S profile (1280x720 inside, faster, softer)
 #   .\scripts\play-foxhound.ps1 -Exe ... -Build diag          diagnostics build (slower; captures, timelines)
 #   .\scripts\play-foxhound.ps1 -Exe ... -More @{VICTORY_AMBIENT_SPECULAR='0'}   add or override switches
@@ -19,8 +19,6 @@ param(
     [ValidateSet('1440', '1080to1440', '4k')][string]$Res = '1440',
     # DLSS Super Resolution in place of the title's upscaling; needs NVIDIA Streamline (README).
     [ValidateSet('off', 'dlaa', 'quality', 'balanced', 'performance')][string]$Dlss = 'quality',
-    # DLSS Frame Generation (RTX 40 or later, hardware-accelerated GPU scheduling on); needs DLSS.
-    [switch]$FrameGen,
     # Frames begin every 1/Fps s whatever the title asks (it asks 1/30); the frame time is the layer's limit.
     [ValidateRange(1, 1000)][int]$Fps = 0,
     [hashtable]$More = @{}
@@ -54,11 +52,9 @@ $settings = @{
     VICTORY_PIPELINE_BOOK = '1'
     # Pool pages the title gave back leave the working set while free RAM is under 4 GB (fewer freezes on 32 GB)
     VICTORY_POOL_DISCARD = '1'
-    # Measured on an RTX 5080 by Peppacodes/playablegames-peppa: landed objects dropped on a thread of their own
-    # (-23 ms), small constant fills not held for copy-back when no shader wrote the page lately (-11 ms), a copy at
-    # its place in a list holds back only the card's steps behind it (-2 ms)
-    VICTORY_BURY_ASIDE = '1'; VICTORY_FILL_TITLE = '2'; VICTORY_PLACED_ORDER = '1'
 }
+# Left off: VICTORY_BURY_ASIDE=1, VICTORY_FILL_TITLE=2 and VICTORY_PLACED_ORDER=1 (from Peppacodes/playablegames-peppa,
+# -36 ms on an RTX 5080) made no difference on the i5-12400F + RTX 3080 at equal draw counts. Add them with -More.
 # Threads for the copies spread over threads: by default a quarter of the logical processors (3 on a 6-core,
 # 12-thread CPU); 6 took an i5-12400F + RTX 3080 from 13.7 to 18.1 fps in play (Series S). 8 was slower there.
 if ([Environment]::ProcessorCount -ge 12) { $settings.VICTORY_WIDE_THREADS = '6' }
@@ -66,11 +62,19 @@ if (-not $SeriesS) {
     if ($Res -eq '1440') { $settings.VICTORY_NATIVE_1440P = '1' }
     elseif ($Res -eq '1080to1440') { $settings.VICTORY_RENDER_1080P = '1' }
 }
+# DLSS needs an RTX card: on any other NVIDIA card (GTX) the title's own upscaling is kept. When nvidia-smi does not
+# answer, the layer asks Streamline itself and runs without DLSS if it is not supported.
+$gpu = $null
+try { $gpu = (& nvidia-smi --query-gpu=name --format=csv,noheader 2>$null | Select-Object -First 1) } catch { }
+if ($gpu) { Write-Host "GPU: $gpu" }
+if ($Dlss -ne 'off' -and $gpu -and $gpu -notmatch 'RTX') {
+    Write-Host "No RTX card ($gpu): running without DLSS."
+    $Dlss = 'off'
+}
 if ($Dlss -ne 'off') {
-    $sl = if ($env:VICTORY_STREAMLINE_DIR) { $env:VICTORY_STREAMLINE_DIR } else { 'C:\dev\sdk\streamline-sdk-v2.14.16\bin\x64' }
+    $sl =if ($env:VICTORY_STREAMLINE_DIR) { $env:VICTORY_STREAMLINE_DIR } else { 'C:\dev\sdk\streamline-sdk-v2.14.16\bin\x64' }
     if (Test-Path (Join-Path $sl 'sl.interposer.dll')) {
         $settings.VICTORY_DLSS = '1'; $settings.VICTORY_DLSS_MODE = $Dlss; $settings.VICTORY_STREAMLINE_DIR = $sl
-        if ($FrameGen) { $settings.VICTORY_FRAMEGEN = '1' }
     } else {
         Write-Host "No NVIDIA Streamline in $sl (set VICTORY_STREAMLINE_DIR, see README): running without DLSS."
     }
